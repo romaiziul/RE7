@@ -2,14 +2,22 @@
 #include "raylib.h"
 #include <string.h>
 
+// =====================================================
+// GERENCIADOR DE AUDIO
+// Carrega os efeitos sonoros uma vez, toca a musica de fundo de cada cena
+// e guarda os volumes. Se um arquivo de som faltar, o jogo continua sem ele.
+// =====================================================
+
+// efeitos sonoros carregados (um por EfeitoSonoro) e se cada um carregou
 static Sound sons[SOM_TOTAL] = {0};
 static bool carregado[SOM_TOTAL] = {0};
-static bool inicializado = false;
+static bool inicializado = false;     // dispositivo de audio pronto
 
 static float volumeMusica = 0.5f;
 static float volumeEfeitos = 0.8f;
 static bool musicaMutada = false;
 
+// caminho de cada efeito, na ordem do enum EfeitoSonoro (audio_manager.h)
 static const char *caminhos[SOM_TOTAL] = {
     [SOM_MOUSE]   = "assets/sounds/mouse.wav",
     [SOM_DIALOGO] = "assets/sounds/dialogo.wav",
@@ -18,10 +26,12 @@ static const char *caminhos[SOM_TOTAL] = {
     [SOM_ERRO]    = "assets/sounds/erro.wav"
 };
 
+// musica tocando agora; musicaAtual guarda o caminho para nao reiniciar a mesma faixa
 static Music musica = {0};
 static bool musicaCarregada = false;
 static char musicaAtual[256] = "";
 
+// Mantem o volume entre 0 (mudo) e 1 (maximo).
 static float LimitarVolume(float volume)
 {
     if (volume < 0.0f) return 0.0f;
@@ -29,12 +39,15 @@ static float LimitarVolume(float volume)
     return volume;
 }
 
+// Aplica o volume da musica, respeitando o mudo.
 static void AplicarVolumeMusica(void)
 {
     if (musicaCarregada)
         SetMusicVolume(musica, musicaMutada ? 0.0f : volumeMusica);
 }
 
+// Liga o dispositivo de audio e carrega todos os efeitos sonoros.
+// Um som que nao existe ou nao carrega so gera um aviso no terminal.
 void AudioManager_Init(void)
 {
     if (inicializado) return;
@@ -62,6 +75,7 @@ void AudioManager_Init(void)
     }
 }
 
+// Toca um efeito sonoro. Ignora valores fora do enum e sons que nao carregaram.
 void AudioManager_Play(EfeitoSonoro efeito)
 {
     if (!inicializado || efeito < 0 || efeito >= SOM_TOTAL) return;
@@ -71,6 +85,7 @@ void AudioManager_Play(EfeitoSonoro efeito)
     }
 }
 
+// Para e descarrega a musica atual.
 void AudioManager_StopMusic(void)
 {
     if (musicaCarregada) {
@@ -82,6 +97,9 @@ void AudioManager_StopMusic(void)
     musicaAtual[0] = '\0';
 }
 
+// Troca a musica de fundo, comecando em segundoInicial. Se a faixa pedida ja
+// esta tocando, nao faz nada. strncpy copia o caminho sem passar do tamanho
+// de musicaAtual, e a ultima posicao sempre recebe '\0'.
 void AudioManager_PlayMusicFrom(const char *caminho, float segundoInicial)
 {
     if (!inicializado || caminho == NULL) return;
@@ -113,17 +131,20 @@ void AudioManager_PlayMusicFrom(const char *caminho, float segundoInicial)
         SeekMusicStream(musica, segundoInicial);
 }
 
+// Troca a musica de fundo, tocando desde o inicio.
 void AudioManager_PlayMusic(const char *caminho)
 {
     AudioManager_PlayMusicFrom(caminho, 0.0f);
 }
 
+// Precisa ser chamada a cada quadro para a musica continuar tocando.
 void AudioManager_Update(void)
 {
     if (inicializado && musicaCarregada)
         UpdateMusicStream(musica);
 }
 
+// Volumes da musica e dos efeitos (0 a 1).
 void AudioManager_SetMusicVolume(float volume)
 {
     volumeMusica = LimitarVolume(volume);
@@ -147,6 +168,7 @@ float AudioManager_GetEffectsVolume(void)
     return volumeEfeitos;
 }
 
+// Mudo da musica: os efeitos continuam tocando. A tecla F2 usa estas funcoes.
 void AudioManager_SetMusicMuted(bool muted)
 {
     musicaMutada = muted;
@@ -173,6 +195,7 @@ bool AudioManager_IsMuted(void)
     return AudioManager_IsMusicMuted();
 }
 
+// Libera os sons e a musica e desliga o audio ao fechar o jogo.
 void AudioManager_Close(void)
 {
     if (!inicializado) return;
