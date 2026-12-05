@@ -285,6 +285,13 @@ static void LimparOrdem(void)
     pecaPressionada = -1;
 }
 
+/* ===== Conferencia das respostas da senha =====
+ * Etapa 1: a jogadora escolhe os 4 caracteres certos (fragmentos).
+ * Etapa 2: monta a ordem certa usando as dicas de logica proposicional.
+ * As funcoes abaixo verificam as respostas e decidem o que acontece
+ * depois de cada confirmacao. */
+
+/* Evita escolher o mesmo caractere duas vezes na etapa 1. */
 static bool CaractereJaUsadoNaEtapa1(char caractere)
 {
     for (int i = 0; i < 4; i++)
@@ -292,6 +299,8 @@ static bool CaractereJaUsadoNaEtapa1(char caractere)
     return false;
 }
 
+/* Evita colocar o mesmo caractere em duas posicoes na etapa 2
+ * (inclui o caractere que esta sendo arrastado). */
 static bool CaractereJaUsadoNaEtapa2(char caractere)
 {
     if (arrastando && arrasteCaractere == caractere) return true;
@@ -300,6 +309,8 @@ static bool CaractereJaUsadoNaEtapa2(char caractere)
     return false;
 }
 
+/* Correcao da etapa 1: true se os 4 caracteres escolhidos sao
+ * exatamente os de RESPOSTAS_FRAGMENTOS. */
 static bool FragmentosCorretos(void)
 {
     /* A selecao e validada como conjunto: a ordem dos cliques nao importa. */
@@ -316,6 +327,7 @@ static bool FragmentosCorretos(void)
     return true;
 }
 
+/* Quantos caracteres ja foram escolhidos na etapa 1 (0 a 4). */
 static int QuantidadeSelecionadaEtapa1(void)
 {
     int quantidade = 0;
@@ -324,6 +336,8 @@ static int QuantidadeSelecionadaEtapa1(void)
     return quantidade;
 }
 
+/* Correcao da etapa 2: compara posicao por posicao com SENHA (Y2K7),
+ * a unica ordem que deixa as quatro dicas verdadeiras. */
 static bool OrdemCorreta(void)
 {
     for (int i = 0; i < 4; i++)
@@ -331,6 +345,7 @@ static bool OrdemCorreta(void)
     return true;
 }
 
+/* true quando as 4 posicoes da etapa 2 tem caractere. */
 static bool OrdemPreenchida(void)
 {
     for (int i = 0; i < 4; i++)
@@ -338,6 +353,7 @@ static bool OrdemPreenchida(void)
     return true;
 }
 
+/* Mostra o aviso "Preencha as quatro posicoes" por alguns segundos. */
 static void AvisarIncompleto(void)
 {
     /* Confirmar sem completar nao conta como erro. */
@@ -345,6 +361,9 @@ static void AvisarIncompleto(void)
     tempoAviso = 1.8f;
 }
 
+/* Botao confirmar da etapa 1. Validacao da entrada: com menos de 4
+ * caracteres, so avisa. Certo: passa para a etapa 2. Errado: limpa e
+ * deixa tentar de novo. */
 static void ConfirmarFragmentos(void)
 {
     if (QuantidadeSelecionadaEtapa1() < 4) {
@@ -366,6 +385,8 @@ static void ConfirmarFragmentos(void)
     }
 }
 
+/* Erro na etapa 2: limpa as posicoes e conta o erro. No terceiro erro
+ * (SENHA_ERROS_RODADA) a IA oferece ajuda. */
 static void RegistrarErroEtapa2(void)
 {
     avisoIncompleto = false;
@@ -380,6 +401,8 @@ static void RegistrarErroEtapa2(void)
     }
 }
 
+/* Botao confirmar da etapa 2. Validacao da entrada: com posicao vazia,
+ * so avisa e nao conta como erro. Certo: senha aceita. Errado: erro. */
 static void ConfirmarOrdem(void)
 {
     if (!OrdemPreenchida()) {
@@ -395,6 +418,8 @@ static void ConfirmarOrdem(void)
     }
 }
 
+/* A jogadora aceitou a ajuda da IA. Sem token, a ajuda nao acontece.
+ * Com token: gasta 1 (pontuacao) e revela o Y e o K nas posicoes certas. */
 static void AceitarAjudaIA(void)
 {
     if (Tokens_Valor() <= 0) {
@@ -425,6 +450,7 @@ static void AceitarAjudaIA(void)
     estado = ETAPA_DICA_IA;
 }
 
+/* A jogadora recusou a ajuda e continua sozinha, sem gastar token. */
 static void RecusarAjudaIA(void)
 {
     /* Recusar nao consome tokens; a oferta volta depois de mais SENHA_ERROS_RODADA erros. */
