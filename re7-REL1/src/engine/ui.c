@@ -257,13 +257,13 @@ static int DrawWrappedText(
     {
         // pega a proxima palavra
         char palavra[128] = "";
-        int n = 0;
+        int tamanhoPalavra = 0;
 
-        while (text[pos] != '\0' && text[pos] != ' ' && n < 127)
+        while (text[pos] != '\0' && text[pos] != ' ' && tamanhoPalavra < 127)
         {
-            palavra[n++] = text[pos++];
+            palavra[tamanhoPalavra++] = text[pos++];
         }
-        palavra[n] = '\0';
+        palavra[tamanhoPalavra] = '\0';
 
         while (text[pos] == ' ') pos++;
 
