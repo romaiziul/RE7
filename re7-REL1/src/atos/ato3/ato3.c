@@ -34,7 +34,7 @@ static void DesenharLiaPalco(Texture2D textura, float centroX, float baseY, floa
 
 void Ato3_DesenharCenario(const Ato3Cena *cena, const Assets *assets)
 {
-    float t = (float)GetTime();
+    float tempoAtual = (float)GetTime();
     ClearBackground((Color){39, 30, 45, 255});
     Camera2D camera = {0};
     camera.target = (Vector2){680, 330};
@@ -50,18 +50,18 @@ void Ato3_DesenharCenario(const Ato3Cena *cena, const Assets *assets)
     // Aplausos nao significam que Lia sorri: no final em que a IA le,
     // professoraSorri permanece false, preservando a expressao tensa.
     Texture2D lia = cena->professoraSorri ? assets->lia07ConfiantePalco : assets->lia07NervosaPalco;
-    float tremor = sinf(t * 45.0f) * 2.0f * cena->nervosismo;
+    float tremor = sinf(tempoAtual * 45.0f) * 2.0f * cena->nervosismo;
     DesenharLiaPalco(lia, 680 + tremor, 384, 238);
     DesenharArte(assets->ato3Pulpito, (Rectangle){580, 250, 205, 307.5f});
 
     bool ligado = cena->pcOnline;
-    if (cena->pcPiscando) ligado = fmodf(t * 7.0f, 1.0f) < 0.5f;
+    if (cena->pcPiscando) ligado = fmodf(tempoAtual * 7.0f, 1.0f) < 0.5f;
     DesenharArte(ligado ? assets->ato3PcLigado : assets->ato3PcDesligado,
                  (Rectangle){705, 283, 65, 65});
 
     // O texto de status fica na interface; as imagens nao contem letras.
     // Movimento sutil acompanha a pose de aplauso, sem piscar os rostos.
-    float pulo = cena->aplausos ? fabsf(sinf(t * 5.5f)) * 2.0f : 0.0f;
+    float pulo = cena->aplausos ? fabsf(sinf(tempoAtual * 5.5f)) * 2.0f : 0.0f;
     Texture2D plateia = cena->aplausos ? assets->ato3PlateiaAplausos : assets->ato3PlateiaAtenta;
     if (plateia.id && plateia.width > 0)
         DesenharArte(plateia, (Rectangle){0, 445 - pulo, 1280,
@@ -82,25 +82,25 @@ static const char *DISCURSO =
 static void Embaralhar(const char *palavra, int indice, char *saida, int tamanhoSaida)
 {
     static const char letras[] = "rnmwhkbdtqsv";
-    int n = 0;
+    int tamanho = 0;
 
-    for (int i = 0; palavra[i] != '\0' && n < tamanhoSaida - 1; i++)
+    for (int i = 0; palavra[i] != '\0' && tamanho < tamanhoSaida - 1; i++)
     {
         // conta so o primeiro byte de cada letra (UTF-8)
         if (((unsigned char)palavra[i] & 0xC0) == 0x80) continue;
 
-        saida[n] = letras[(i * 7 + indice * 5 + 3) % (int)(sizeof(letras) - 1)];
-        n++;
+        saida[tamanho] = letras[(i * 7 + indice * 5 + 3) % (int)(sizeof(letras) - 1)];
+        tamanho++;
     }
 
-    saida[n] = '\0';
+    saida[tamanho] = '\0';
 }
 
 static void DesenharPalavraBorrada(
     const char *palavra, int indice, float nitidez, bool destaque,
     Vector2 pos, int fs, float largura, Color tinta)
 {
-    float t = (float)GetTime();
+    float tempoAtual = (float)GetTime();
     float borrado = 1.0f - nitidez;
 
     if (borrado > 0.01f)
@@ -119,7 +119,7 @@ static void DesenharPalavraBorrada(
 
         for (int k = 0; k < 8; k++)
         {
-            float ang = k * (PI / 4.0f) + t * 0.6f;
+            float ang = k * (PI / 4.0f) + tempoAtual * 0.6f;
             UiDrawText(
                 falso,
                 (int)(pos.x + cosf(ang) * raio),
@@ -135,7 +135,7 @@ static void DesenharPalavraBorrada(
     // palavra da etapa atual: sublinhado que pulsa
     if (destaque && nitidez < 1.0f)
     {
-        float pulso = 0.55f + 0.45f * sinf(t * 4.0f);
+        float pulso = 0.55f + 0.45f * sinf(tempoAtual * 4.0f);
         DrawRectangle(
             (int)pos.x, (int)(pos.y + fs + 6), (int)largura, 3,
             Fade((Color){255, 105, 200, 255}, pulso)
@@ -189,18 +189,18 @@ void Ato3_DesenharPapel(
     float y = linhaTitulo + fs * 0.7f;
     bool inicioDaLinha = true;
 
-    const char *p = DISCURSO;
+    const char *cursor = DISCURSO;
 
-    while (*p != '\0')
+    while (*cursor != '\0')
     {
         char palavra[64];
-        int n = 0;
+        int tamanhoPalavra = 0;
 
-        while (*p != '\0' && *p != ' ' && n < (int)sizeof(palavra) - 1) palavra[n++] = *p++;
-        palavra[n] = '\0';
-        while (*p == ' ') p++;
+        while (*cursor != '\0' && *cursor != ' ' && tamanhoPalavra < (int)sizeof(palavra) - 1) palavra[tamanhoPalavra++] = *cursor++;
+        palavra[tamanhoPalavra] = '\0';
+        while (*cursor == ' ') cursor++;
 
-        if (n == 0) continue;
+        if (tamanhoPalavra == 0) continue;
 
         int indice = -1;
         const char *sufixo = "";

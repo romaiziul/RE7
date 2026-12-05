@@ -1,3 +1,10 @@
+// escolha.c
+// Exemplo independente da janela de escolha com tempo (prototipo da escolha do
+// Ato 3). Nao faz parte do jogo: tem a sua propria main.
+//
+// Para compilar (PowerShell, dentro de re7-REL1):
+//   gcc testes/escolha.c -o escolha.exe -IC:/raylib/raylib/src -LC:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm
+
 #include "raylib.h"
 
 typedef struct

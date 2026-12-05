@@ -1,7 +1,7 @@
 # 🎮 PROJETO INTEGRADOR - TEAM 2
 
 <p align="center">
-  <img src="assets/logo_smalld.png" alt="Logo Re:7" width="250">
+  <img src="re7-REL1/assets/comum/logo.png" alt="Logo Re:7" width="250">
 </p>
 
 <p align="center">
@@ -13,12 +13,15 @@
 ## 📑 Sumário
 
 - [Sobre o Projeto](#sobre)
+- [Jogo completo em C (PIF, Unidade 2)](#unidade2)
+  - [Novidades da Unidade 2](#novidades)
+  - [Onde usamos ponteiros](#ponteiros)
 - [Gestão do Projeto](#gestao)
 - [Épicos e Histórias de Usuário](#epicos)
 - [Repositórios e versões do jogo](#repositorios)
 - [Demonstração da Solução](#demonstracao)
   - [Protótipo Lo-Fi](#prototipo)
-  - [Núcleo do Jogo em C (PIF)](#entrega-pif)
+  - [Núcleo do Jogo em C (PIF, Unidade 1)](#entrega-pif)
 - [Colaboração e evidências](#colaboracao)
 - [Equipe](#equipe)
 - [Organização do Repositório](#organizacao)
@@ -108,6 +111,135 @@ Para o desenvolvimento e gerenciamento do projeto, utilizamos:
 
 ---
 
+<a id="unidade2"></a>
+# 🧠 Jogo completo em C (PIF, Unidade 2)
+
+Na Unidade 1, entregamos o núcleo do jogo com uma missão. Nesta unidade, o Re:7 virou o jogo completo, com três atos, minijogos, escolhas que mudam o final e uma barra de tokens que funciona como pontuação.
+
+O código fica na pasta [`re7-REL1`](re7-REL1). O jogo é compilado e executado pelo terminal e abre uma janela da biblioteca raylib.
+
+## 🛠️ Como compilar e executar
+
+### Requisitos
+
+- Windows com o compilador **GCC** (MinGW-w64, por exemplo o w64devkit que vem com a raylib)
+- Biblioteca **raylib** em `C:/raylib/raylib/src`
+
+### Compilar
+
+Abra o PowerShell na raiz do repositório e entre na pasta do jogo:
+
+```powershell
+cd re7-REL1
+```
+
+Depois rode o script de compilação:
+
+```powershell
+.\build.ps1
+```
+
+O script compila todos os arquivos `.c` de `src` e gera o `re7.exe`. Se o PowerShell bloquear a execução de scripts, use:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+Para compilar sem o script, com o `gcc` direto no terminal (ainda dentro de `re7-REL1`):
+
+```powershell
+$fontes = Get-ChildItem src -Recurse -Filter *.c | ForEach-Object { $_.FullName }
+$pastas = Get-ChildItem src -Recurse -Directory | ForEach-Object { "-I" + $_.FullName }
+gcc $fontes -o re7.exe -Isrc $pastas -IC:/raylib/raylib/src -LC:/raylib/raylib/src -lraylib -lopengl32 -lgdi32 -lwinmm
+```
+
+### Executar
+
+Ainda dentro de `re7-REL1`:
+
+```powershell
+.\re7.exe
+```
+
+> O jogo precisa ser aberto a partir da pasta `re7-REL1`, porque lê as imagens, as fontes e os sons em `assets/`.
+
+### Como jogar
+
+| Tecla | Ação |
+|---|---|
+| Mouse | Clicar nos botões, nos objetos do quarto e arrastar os caracteres da senha |
+| ESPAÇO ou ENTER | Avançar as falas |
+| ESC | Abrir o menu de pausa, de onde dá para voltar ao menu principal |
+| F1 | Mostrar ou esconder a ajuda no quarto |
+| F2 | Ligar ou desligar a música |
+| F11 | Tela cheia |
+| Corrida (Ato 2) | ESPAÇO, W ou seta para cima para pular |
+| Janelas da IA | Clique, ou teclas 1 e 2 |
+| Entre as Linhas (Ato 3) | A, W, D ou as setas para escolher a palavra; teclado para digitar |
+
+<a id="novidades"></a>
+## 🆕 Novidades da Unidade 2
+
+### Missões
+
+A Unidade 1 tinha uma missão. Agora são três missões jogáveis do início ao fim, uma por ato, e um epílogo:
+
+1. **Ato 1, a senha do computador:** a Lia descobre a senha do seu PC de 2007 por lógica proposicional. Na primeira etapa, escolhe os quatro caracteres certos. Na segunda, monta a ordem seguindo quatro dicas, uma para cada conectivo (E, NÃO, OU, SE... ENTÃO). Depois de três erros, a IA oferece ajuda, que custa um token.
+2. **Ato 2, a corrida até a escola:** um minijogo de obstáculos, o reencontro no corredor e a escolha de como a Lia vai escrever o discurso: a IA escreve tudo, a IA dá só uma ideia ou a Lia escreve com o João.
+3. **Ato 3, Entre as Linhas:** no auditório, o discurso tem três palavras borradas. Para cada uma, a jogadora escolhe a palavra certa e depois digita essa palavra com as letras embaralhadas, contra o tempo.
+
+O jogo tem quatro finais: um final bom (o epílogo) e três finais ruins, que dependem das escolhas e da barra de tokens. Ao final, o jogo pergunta se a jogadora quer jogar de novo ou voltar ao menu.
+
+### Pontuação: a barra de tokens
+
+A barra começa com 3 tokens. Aceitar ajuda da IA gasta tokens, e fazer as coisas sozinha recupera. A barra no fim do Ato 3 decide se a Lia chega ao final bom (`src/systems/tokens.c`).
+
+### Onde estão os conteúdos dos Capítulos 4, 5, 7 e 8
+
+| Conteúdo | Onde está no código |
+|---|---|
+| `if`, `else if`, `switch-case` e operador ternário | Menu principal com `switch` sobre o enum `OpcaoMenu` (`src/core/game.c`, função `UpdateGame`). Troca de tela com `switch` sobre `GameScreen` em `UpdateGame` e `DrawGame`. Ternários nas cores e textos, como em `src/atos/ato3/entre_linhas.c` |
+| Funções, protótipos e modularização | Cada módulo tem um `.h` com os protótipos, incluídos em `main.c` antes da `main()`. Menu: `UpdateGame` e `DrawGame`. Exibição das perguntas: `DesenharJanelaOpcoes` (Ato 3) e `LadoPistas` (senha). Correção das respostas: `OrdemCorreta` e `FragmentosCorretos` (senha), `Oratoria_Digitar` (Ato 3). Pontuação: `Tokens_Gastar`, `Tokens_Recuperar` e `Tokens_Zerar` |
+| Vetores e matrizes | Vetores de structs com os dados das missões (`ETAPAS_COM_AJUDA` e `ETAPAS_SOZINHA` em `src/atos/ato3/ato3_logica.c`, falas em `src/atos/*/story_*.c`). Matriz `menuPaths[4][3]` com as imagens dos botões (`src/engine/assets.c`) |
+| Strings e `string.h` | `strcmp` para comparar falantes e a música atual, `strncpy` com `sizeof - 1` e `'\0'` no fim (`src/engine/audio_manager.c`), `snprintf` com `sizeof` na quebra de linha das falas (`src/engine/ui.c`), `memset` |
+| `struct` e `typedef` | `GameState`, `Dialogue`, `Scene`, `Ato3Etapa`, `Oratoria`, `Assets` |
+| `enum` | `GameScreen` (estado do jogo), `EstadoCampanha`, `MotivoFinalRuim`, `Ato3Ajuda`, `OpcaoMenu`, `EfeitoSonoro` |
+
+Os dados das missões ficam em vetores de structs, separados da lógica. Cada palavra do Ato 3 é um `Ato3Etapa`, com a palavra, as opções, o índice da opção correta e as falas de erro. As dicas e os caracteres da senha ficam em vetores no topo de `src/atos/ato1/senha.c`.
+
+### Validação das entradas
+
+O jogo não trava nem fecha quando a jogadora faz algo inesperado:
+
+- No menu, um clique fora dos botões é ignorado e o menu continua esperando uma opção válida.
+- Na senha, a ordem só é conferida com as quatro posições preenchidas. Se faltar alguma, aparece o aviso "Preencha as quatro posições antes de confirmar."
+- A ajuda da IA só pode ser aceita se ainda houver token na barra. Sem token, a jogadora continua sozinha.
+- No Entre as Linhas, só as teclas A, W, D e as setas escolhem uma opção. Na digitação, números, símbolos e teclas de controle são ignorados, e uma letra errada só desconta tempo.
+- A tecla usada para escolher a palavra não vira a primeira letra da resposta.
+- Se a janela perde o foco, o desafio pausa e descarta o que foi digitado.
+- Se o save não puder ser gravado, o jogo mostra "Não foi possível salvar. Tente novamente." e continua.
+- Se faltar um arquivo de imagem ou de som, o jogo mostra um aviso no terminal e continua sem ele.
+
+<a id="ponteiros"></a>
+### Onde usamos ponteiros (Cap. 9)
+
+O uso de ponteiros é opcional nesta unidade. No Re:7, eles aparecem em quase todo o código:
+
+- **Passagem de structs por referência:** `UpdateGame(GameState *game)` e `DrawGame` recebem o estado do jogo por ponteiro e alteram a tela, a cena e as escolhas (`src/core/game.c`). Em `main.c`, `LoadAssets(&assets)` e `InitGame(&game)` preenchem as structs pelo endereço.
+- **Ponteiro para struct dentro de um vetor:** `Ato3_Etapa` devolve um `const Ato3Etapa *` que aponta para a palavra da rodada atual dentro dos vetores de etapas (`src/atos/ato3/ato3_logica.c`).
+- **Estado do minijogo por ponteiro:** `Oratoria_Iniciar(Oratoria *jogo, ...)` e `Oratoria_Digitar(Oratoria *jogo, ...)` alteram as letras, o progresso e o tempo da digitação (`src/atos/ato3/oratoria_typing.c`).
+- **Ponteiro para ponteiro:** `LerLetra(const unsigned char **cursor)` lê uma letra e avança o cursor do texto, pulando os dois bytes de um acento (`src/atos/ato3/oratoria_typing.c`).
+- **Percorrer strings com ponteiro:** em `src/atos/ato3/ato3.c`, um `const char *cursor` anda pelo texto do discurso separando as palavras.
+- **Vetor de saída:** `OcultarMeioPalavra(const char *original, char *saida, int capacidade)` escreve a palavra com pontinhos no vetor recebido, sem passar da capacidade (`src/atos/ato3/entre_linhas.c`).
+
+### Vídeo da Unidade 2
+
+🎬 **Screencast:** *(adicionar o link do vídeo da equipe)*
+
+O vídeo mostra o jogo sendo compilado e aberto pelo terminal, as três missões sendo jogadas e a validação das entradas em ação.
+
+---
+
 <a id="gestao"></a>
 # 📊 Gestão do Projeto
 
@@ -121,9 +253,9 @@ O desenvolvimento do projeto é acompanhado por meio das ferramentas de gerencia
 
 Para conhecer as orientações de configuração do ambiente, compilação e execução do jogo, organização de branches, commits, pull requests, testes e registro da programação em pares, consulte o seguinte link:
 
-📘 **Guia de contribuição:** [CONTRIBUTING.md](CONTRIBUTING.md)
+📘 **Guia de contribuição:** [CONTRIBUTING.md](https://github.com/anaritamoura/projeto2-squad2/blob/main/CONTRIBUTING.md)
 
-**Última atualização:** 25/11/2026
+**Última atualização:** 03/12/2026
 
 ---
 
@@ -134,7 +266,7 @@ As histórias de usuário representam as principais funcionalidades e experiênc
 
 Para garantir a rastreabilidade entre requisitos, modelagem e prototipação, as histórias possuem acesso aos seus respectivos diagramas de atividades protótipos Lo-Fi e, quando disponíveis, Hi-Fi.
 
-As telas e os fluxos estão organizados por história em [`docs/prototipos`](docs/prototipos/). As pastas US11 a US16 também possuem índices com os links dos protótipos e dos arquivos.
+As telas e os fluxos estão organizados por história em [`docs/prototipos`](https://github.com/anaritamoura/projeto2-squad2/tree/main/docs/prototipos). As pastas US11 a US16 também possuem índices com os links dos protótipos e dos arquivos.
 
 **Status:** ⏳ A fazer • 🔄 Em andamento • ✅ Concluído
 
@@ -142,8 +274,8 @@ As telas e os fluxos estão organizados por história em [`docs/prototipos`](doc
 
 | Story | Descrição | Modelagem | Protótipo | Status |
 |---|---|:---:|:---:|:---:|
-| `US01` | Iniciar novo jogo | [Diagrama](docs/diagramas/US01-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=11%3A10&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
-| `US14` | Sair ou retornar ao menu | [Diagrama](docs/diagramas/US14-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=277-39&p=f&t=1PD0gciLPUfIR1Lr-0&scaling=contain&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=277%3A39&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1alnN_eCxFPP-PMcsIs-1eZtsNNcv9-dV/view?usp=sharing) | ✅ |
+| `US01` | Iniciar novo jogo | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US01-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=11%3A10&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
+| `US14` | Sair ou retornar ao menu | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US14-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=277-39&p=f&t=1PD0gciLPUfIR1Lr-0&scaling=contain&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=277%3A39&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1alnN_eCxFPP-PMcsIs-1eZtsNNcv9-dV/view?usp=sharing) | ✅ |
 
 ---
 
@@ -151,8 +283,8 @@ As telas e os fluxos estão organizados por história em [`docs/prototipos`](doc
 
 | Story | Descrição | Modelagem | Protótipo | Status |
 |---|---|:---:|:---:|:---:|
-| `US02` | Introdução da protagonista | [Diagrama](docs/diagramas/US02-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=8%3A6&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
-| `US03` | Transporte para 2007 | [Diagrama](docs/diagramas/US03-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/design/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=8-8&t=vSc3FPiyOPwirv8F-4) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
+| `US02` | Introdução da protagonista | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US02-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=8%3A6&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
+| `US03` | Transporte para 2007 | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US03-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/design/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=8-8&t=vSc3FPiyOPwirv8F-4) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
 
 ---
 
@@ -160,9 +292,9 @@ As telas e os fluxos estão organizados por história em [`docs/prototipos`](doc
 
 | Story | Descrição | Modelagem | Protótipo | Status |
 |---|---|:---:|:---:|:---:|
-| `US04` | Caixa de diálogo com identificação do falante | [Diagrama](docs/diagramas/US04-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=9%3A42&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
-| `US05` | Avançar diálogos por comando | [Diagrama](docs/diagramas/US05-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=9%3A41&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
-| `US06` | Interagir com a IA durante a história | [Diagrama](docs/diagramas/US06-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=11%3A12&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
+| `US04` | Caixa de diálogo com identificação do falante | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US04-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=9%3A42&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
+| `US05` | Avançar diálogos por comando | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US05-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=9%3A41&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
+| `US06` | Interagir com a IA durante a história | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US06-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=11%3A12&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
 
 ---
 
@@ -170,9 +302,9 @@ As telas e os fluxos estão organizados por história em [`docs/prototipos`](doc
 
 | Story | Descrição | Modelagem | Protótipo | Status |
 |---|---|:---:|:---:|:---:|
-| `US07` | Escolhas alteram diálogos ou acontecimentos | [Diagrama](docs/diagramas/US07-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=9%3A14&show-proto-sidebar=1) | ⏳ |
-| `US15` | Desfecho influenciado pelas escolhas | [Diagrama](docs/diagramas/US15-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=277-43&p=f&t=1PD0gciLPUfIR1Lr-0&scaling=contain&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=277%3A43&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
-| `US16` | Tela de encerramento | [Diagrama](docs/diagramas/US16-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=277-47&p=f&t=1PD0gciLPUfIR1Lr-0&scaling=contain&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=277%3A47&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/11SMqcWYKV2sYlrRTrBKdvBf2th4eqQNh/view?usp=sharing) | ✅ |
+| `US07` | Escolhas alteram diálogos ou acontecimentos | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US07-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=9%3A14&show-proto-sidebar=1) | ⏳ |
+| `US15` | Desfecho influenciado pelas escolhas | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US15-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=277-43&p=f&t=1PD0gciLPUfIR1Lr-0&scaling=contain&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=277%3A43&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
+| `US16` | Tela de encerramento | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US16-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=277-47&p=f&t=1PD0gciLPUfIR1Lr-0&scaling=contain&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=277%3A47&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/11SMqcWYKV2sYlrRTrBKdvBf2th4eqQNh/view?usp=sharing) | ✅ |
 
 ---
 
@@ -180,9 +312,9 @@ As telas e os fluxos estão organizados por história em [`docs/prototipos`](doc
 
 | Story | Descrição | Modelagem | Protótipo | Status |
 |---|---|:---:|:---:|:---:|
-| `US08` | Explorar o quarto da protagonista | [Diagrama](docs/diagramas/US08-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=ozYy6Xxx5UzFB3RU-0&scaling=contain&content-scaling=fixed&starting-point-node-id=9%3A5&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
-| `US09` | Cena no ambiente escolar | [Diagrama](docs/diagramas/US09-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=9%3A19&show-proto-sidebar=1) | ⏳ |
-| `US10` | Tecnologia e cultura dos anos 2000 | [Diagrama](docs/diagramas/US10-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=9%3A20&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
+| `US08` | Explorar o quarto da protagonista | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US08-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=ozYy6Xxx5UzFB3RU-0&scaling=contain&content-scaling=fixed&starting-point-node-id=9%3A5&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
+| `US09` | Cena no ambiente escolar | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US09-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=9%3A19&show-proto-sidebar=1) | ⏳ |
+| `US10` | Tecnologia e cultura dos anos 2000 | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US10-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo-FDS-Entrega-2?node-id=0-1&p=f&t=vSc3FPiyOPwirv8F-0&scaling=contain&content-scaling=fixed&starting-point-node-id=9%3A20&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
 
 ---
 
@@ -190,7 +322,7 @@ As telas e os fluxos estão organizados por história em [`docs/prototipos`](doc
 
 | Story | Descrição | Modelagem | Protótipo | Status |
 |---|---|:---:|:---:|:---:|
-| `US11` | Feedback visual em opções interativas | [Diagrama](docs/diagramas/US11-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=277-8&p=f&t=1PD0gciLPUfIR1Lr-0&scaling=contain&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=277%3A8&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
+| `US11` | Feedback visual em opções interativas | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US11-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=277-8&p=f&t=1PD0gciLPUfIR1Lr-0&scaling=contain&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=277%3A8&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1xw17i9gdloGMo8wrCM0RVy36mNwig1Xm/view?usp=sharing) | ✅ |
 
 ---
 
@@ -198,8 +330,8 @@ As telas e os fluxos estão organizados por história em [`docs/prototipos`](doc
 
 | Story | Descrição | Modelagem | Protótipo | Status |
 |---|---|:---:|:---:|:---:|
-| `US12` | Música ambiente por cena | [Diagrama](docs/diagramas/US12-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=277-31&p=f&t=1PD0gciLPUfIR1Lr-0&scaling=contain&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=277%3A31&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1GI2XnuIXv_WsrAibHfJz-sT6ZhdGEibN/view?usp=sharing) | ✅ |
-| `US13` | Efeitos sonoros de interações e eventos | [Diagrama](docs/diagramas/US13-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=277-35&p=f&t=1PD0gciLPUfIR1Lr-0&scaling=contain&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=277%3A35&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1GI2XnuIXv_WsrAibHfJz-sT6ZhdGEibN/view?usp=sharing) | ✅ |
+| `US12` | Música ambiente por cena | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US12-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=277-31&p=f&t=1PD0gciLPUfIR1Lr-0&scaling=contain&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=277%3A31&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1GI2XnuIXv_WsrAibHfJz-sT6ZhdGEibN/view?usp=sharing) | ✅ |
+| `US13` | Efeitos sonoros de interações e eventos | [Diagrama](https://github.com/anaritamoura/projeto2-squad2/blob/main/docs/diagramas/US13-diagrama-atividades.png) | [Lo-Fi](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=277-35&p=f&t=1PD0gciLPUfIR1Lr-0&scaling=contain&content-scaling=fixed&page-id=0%3A1&starting-point-node-id=277%3A35&show-proto-sidebar=1) / [Hi-Fi](https://drive.google.com/file/d/1GI2XnuIXv_WsrAibHfJz-sT6ZhdGEibN/view?usp=sharing) | ✅ |
 
 ---
 
@@ -253,9 +385,11 @@ O vídeo conta com áudio e/ou legenda para auxiliar na compreensão da apresent
 <a id="entrega-pif"></a>
 ## 🧠 Núcleo do Jogo em C (PIF, Unidade 1)
 
+Primeira versão do jogo, entregue na Unidade 1. A versão atual está na seção [Jogo completo em C (PIF, Unidade 2)](#unidade2).
+
 Visual novel em C com a biblioteca [raylib](https://www.raylib.com/) sobre o uso ético da IA. O jogo é compilado e executado pelo terminal e abre uma janela.
 
-O código desta entrega fica em [`entrega_pif/re7`](entrega_pif/re7).
+O código desta entrega fica em [`entrega_pif/re7`](https://github.com/anaritamoura/projeto2-squad2/tree/main/entrega_pif/re7), no repositório projeto2-squad2.
 
 ### Requisitos
 
@@ -454,6 +588,7 @@ A versão do jogo em `entrega_pif/re7/` possui uma estrutura modular, com arquiv
 
 Também existe a pasta `ato1-senha/`, que contém uma implementação isolada do minijogo da senha, incluindo arquivos de código e um programa de testes próprio.
 
+<a id="organizacao"></a>
 ## 🎮 Repositório do jogo integrado
 
 🔗 **Repositório:** [RE7](https://github.com/romaiziul/RE7)
@@ -496,8 +631,9 @@ Assim, para consultar a documentação e os artefatos das entregas, utilize o `p
 <a id="links"></a>
 # 🔗 Links Importantes
 
+* 🧠 **Lógica proposicional nas regras do jogo (LMC):** [Acessar documento](https://docs.google.com/document/d/1CCMJ3ZQN2cUKTVnawjX9VOFAhV-Sx61QAjLISf5SJh4/edit)
 * 🎨 **Figma:** [Acessar no Figma](https://www.figma.com/board/YzFyw4c14ZIFgUF8Eu8Pjm/Projeto-Integrador---Cesar-2026.2?node-id=0-1&t=iAXRReHgs6IUaz6I-1)
-* 🧩 **Diagramas de Atividades:** [Acessar diagramas](docs/diagramas/)
+* 🧩 **Diagramas de Atividades:** [Acessar diagramas](https://github.com/anaritamoura/projeto2-squad2/tree/main/docs/diagramas)
 * 🎥 **Screencast do Protótipo Lo-Fi:** [Assistir demonstração](https://github.com/user-attachments/assets/50ce844c-50ce-4cf1-9a50-a5752a2afe01)
 * 🎥 **Screencast do Núcleo em C (PIF):** [Assistir demonstração](https://drive.google.com/file/d/1cgYbGEYNcb32-t48MkWrdA1o_scuL_fV/view?usp=sharing)
 * 📋 **Jira:** [Acessar Jira](https://csprj-adsr-2p-e2.atlassian.net/jira/software/c/projects/PI2/boards/2?atlOrigin=eyJpIjoiMWEwODM2MTk4OTJhNDA4NDliMWQ0OWIxOGRmMmU0NzciLCJwIjoiaiJ9)
@@ -505,7 +641,7 @@ Assim, para consultar a documentação e os artefatos das entregas, utilize o `p
 * 🎨 **Protótipo Lo-fi:** [Acessar no Figma](https://www.figma.com/proto/SOWkT7Av6D6rrZESX9XgtQ/Prot%C3%B3tipo---FDS---Entrega-2?node-id=95-194&p=f&t=YOhw8Vmu5wDwYyXY-0&scaling=contain&content-scaling=fixed&page-id=95%3A101&starting-point-node-id=95%3A194&show-proto-sidebar=1)
 * 💻 **Repositório de documentação e entregas:** [Acessar projeto2-squad2](https://github.com/anaritamoura/projeto2-squad2)
 * 🎮 **Repositório do jogo integrado:** [Acessar RE7](https://github.com/romaiziul/RE7)
-* 📘 **Guia de contribuição:** [Consultar CONTRIBUTING.md](CONTRIBUTING.md)
+* 📘 **Guia de contribuição:** [Consultar CONTRIBUTING.md](https://github.com/anaritamoura/projeto2-squad2/blob/main/CONTRIBUTING.md)
 
 ---
 

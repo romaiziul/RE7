@@ -92,18 +92,18 @@ void BarraTokens_Atualizar(void)
     }
 }
 
-// Mistura duas cores (t = 0 da a primeira, t = 1 da a segunda)
-static Color Misturar(Color a, Color b, float t)
+// Mistura duas cores (proporcao = 0 da a primeira, proporcao = 1 da a segunda)
+static Color Misturar(Color corInicial, Color corFinal, float proporcao)
 {
-    return (Color){ (unsigned char)(a.r + (b.r - a.r) * t),
-                    (unsigned char)(a.g + (b.g - a.g) * t),
-                    (unsigned char)(a.b + (b.b - a.b) * t), 255 };
+    return (Color){ (unsigned char)(corInicial.r + (corFinal.r - corInicial.r) * proporcao),
+                    (unsigned char)(corInicial.g + (corFinal.g - corInicial.g) * proporcao),
+                    (unsigned char)(corInicial.b + (corFinal.b - corInicial.b) * proporcao), 255 };
 }
 
 // Reflexo branco na metade de cima, que da o efeito de vidro
-static void Reflexo(Rectangle r, float opacidade)
+static void Reflexo(Rectangle area, float opacidade)
 {
-    Rectangle topo = { r.x + 3, r.y + 2, r.width - 6, r.height * 0.42f };
+    Rectangle topo = { area.x + 3, area.y + 2, area.width - 6, area.height * 0.42f };
     DrawRectangleRounded(topo, 1.0f, 8, Fade(WHITE, opacidade));
 }
 
@@ -151,15 +151,15 @@ static void DesenharBateria(Rectangle corpo, int valor, bool offline)
 
         // perdeu este token: a cor de antes some aos poucos e fica o cinza
         if (animPerda[i] > 0.0f) {
-            float t = animPerda[i] / DURACAO_ANIM;           // 1 -> 0
-            DrawRectangleRec(parte, Fade(nivel, t));
+            float intensidade = animPerda[i] / DURACAO_ANIM;           // 1 -> 0
+            DrawRectangleRec(parte, Fade(nivel, intensidade));
         }
         // ganhou este token: brilho rosa que cresce e some
         if (animGanho[i] > 0.0f) {
-            float t = animGanho[i] / DURACAO_ANIM;
-            float extra = (1.0f - t) * 6.0f;
+            float intensidade = animGanho[i] / DURACAO_ANIM;
+            float extra = (1.0f - intensidade) * 6.0f;
             Rectangle aura = { parte.x - extra, parte.y - extra, parte.width + 2 * extra, parte.height + 2 * extra };
-            DrawRectangleLinesEx(aura, 2.5f, Fade(COR_ROSA, t));
+            DrawRectangleLinesEx(aura, 2.5f, Fade(COR_ROSA, intensidade));
         }
     }
 
@@ -167,19 +167,19 @@ static void DesenharBateria(Rectangle corpo, int valor, bool offline)
     Reflexo(corpo, 0.25f);
 }
 
-static void Desenha(const char *t, int x, int y, int tam, Color cor, bool forte)
+static void Desenha(const char *texto, int x, int y, int tam, Color cor, bool forte)
 {
-    if (forte) UiDrawTextEmphasis(t, x, y, tam, cor); else UiDrawText(t, x, y, tam, cor);
+    if (forte) UiDrawTextEmphasis(texto, x, y, tam, cor); else UiDrawText(texto, x, y, tam, cor);
 }
 // Texto claro com contorno fino e escuro, para ler em qualquer cena (a barra nao tem caixa).
-static void TextoContornado(const char *t, float x, float y, int tam, Color cor, bool forte)
+static void TextoContornado(const char *texto, float x, float y, int tam, Color cor, bool forte)
 {
     int ix = (int)x, iy = (int)y;
     Color borda = Fade((Color){ 20, 22, 60, 255 }, 0.85f);
     for (int dx = -1; dx <= 1; dx++)
         for (int dy = -1; dy <= 1; dy++)
-            if (dx || dy) Desenha(t, ix + dx, iy + dy, tam, borda, forte);
-    Desenha(t, ix, iy, tam, cor, forte);
+            if (dx || dy) Desenha(texto, ix + dx, iy + dy, tam, borda, forte);
+    Desenha(texto, ix, iy, tam, cor, forte);
 }
 
 void BarraTokens_Desenhar(float x, float y)

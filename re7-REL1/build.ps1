@@ -7,10 +7,8 @@ param(
 
 Set-Location $PSScriptRoot
 
-# escolha.c e um exemplo independente e tem a sua propria funcao main.
-$exemploEscolha = Join-Path $PSScriptRoot 'src\escolha.c'
+# todos os arquivos .c de src fazem parte do jogo
 $fontes = Get-ChildItem src -Recurse -File -Filter *.c |
-    Where-Object { $_.FullName -ne $exemploEscolha } |
     ForEach-Object { $_.FullName }
 
 # cada subpasta de src entra como pasta de #include (-I)

@@ -101,18 +101,18 @@ static Rectangle Celula(int coluna, int linha, int colunas, float altura, float 
 
 // Botao do painel: devolve true no clique. "ligado" pinta como selecionado.
 // Chamado no Atualizar (para agir) e no Desenhar (com desenhar = true).
-static bool Botao(Rectangle r, const char *texto, bool ligado, bool desenhar)
+static bool Botao(Rectangle area, const char *texto, bool ligado, bool desenhar)
 {
-    bool sobre = CheckCollisionPointRec(GetMousePosition(), r);
+    bool sobre = CheckCollisionPointRec(GetMousePosition(), area);
 
     if (desenhar)
     {
-        DrawRectangleRec(r, ligado ? DEV_ATIVO : (sobre ? DEV_SOBRE : DEV_BOTAO));
-        DrawRectangleLinesEx(r, 1.0f, ligado ? DEV_BARRA : Fade(WHITE, 0.15f));
+        DrawRectangleRec(area, ligado ? DEV_ATIVO : (sobre ? DEV_SOBRE : DEV_BOTAO));
+        DrawRectangleLinesEx(area, 1.0f, ligado ? DEV_BARRA : Fade(WHITE, 0.15f));
 
         int fs = 17;
         int larg = UiMeasureText(texto, fs);
-        UiDrawText(texto, (int)(r.x + (r.width - larg) / 2), (int)(r.y + (r.height - fs) / 2 - 1), fs, DEV_TEXTO);
+        UiDrawText(texto, (int)(area.x + (area.width - larg) / 2), (int)(area.y + (area.height - fs) / 2 - 1), fs, DEV_TEXTO);
         return false;
     }
 

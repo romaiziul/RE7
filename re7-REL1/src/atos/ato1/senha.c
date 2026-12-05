@@ -130,9 +130,9 @@ static void CentroForte(const char *texto, float centroX, float y, int tamanho, 
                        (int)y, tamanho, cor);
 }
 
-static bool Clique(Rectangle r)
+static bool Clique(Rectangle area)
 {
-    return CheckCollisionPointRec(GetMousePosition(), r) &&
+    return CheckCollisionPointRec(GetMousePosition(), area) &&
            IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 }
 
@@ -165,9 +165,9 @@ void Senha_Descarregar(void)
     texturasCarregadas = false;
 }
 
-static void DesenharTextura(Texture2D t, Rectangle origem, Rectangle destino)
+static void DesenharTextura(Texture2D textura, Rectangle origem, Rectangle destino)
 {
-    if (t.id != 0) DrawTexturePro(t, origem, destino, (Vector2){0, 0}, 0.0f, WHITE);
+    if (textura.id != 0) DrawTexturePro(textura, origem, destino, (Vector2){0, 0}, 0.0f, WHITE);
 }
 
 /* ------------------------- TELA DE LOGIN ------------------------- */
@@ -244,27 +244,27 @@ static void Perfil(void)
     Texto("Digite sua senha:", 742, 206, 22, Fade(WHITE, .9f));
 }
 
-static void SetaVerde(Rectangle b)
+static void SetaVerde(Rectangle area)
 {
-    bool sobre = CheckCollisionPointRec(GetMousePosition(), b);
-    DrawRectangleRounded(b, .25f, 6, sobre ? (Color){80, 200, 80, 255} : (Color){60, 170, 60, 255});
-    DrawRectangleRoundedLinesEx(b, .25f, 6, 2, WHITE);
-    float k = b.width / 42.0f;
-    DrawTriangle((Vector2){b.x + 30 * k, b.y + 21 * k}, (Vector2){b.x + 16 * k, b.y + 10 * k},
-                 (Vector2){b.x + 16 * k, b.y + 32 * k}, WHITE);
-    DrawRectangleRec((Rectangle){b.x + 9 * k, b.y + 17 * k, 10 * k, 8 * k}, WHITE);
+    bool sobre = CheckCollisionPointRec(GetMousePosition(), area);
+    DrawRectangleRounded(area, .25f, 6, sobre ? (Color){80, 200, 80, 255} : (Color){60, 170, 60, 255});
+    DrawRectangleRoundedLinesEx(area, .25f, 6, 2, WHITE);
+    float escala = area.width / 42.0f;
+    DrawTriangle((Vector2){area.x + 30 * escala, area.y + 21 * escala}, (Vector2){area.x + 16 * escala, area.y + 10 * escala},
+                 (Vector2){area.x + 16 * escala, area.y + 32 * escala}, WHITE);
+    DrawRectangleRec((Rectangle){area.x + 9 * escala, area.y + 17 * escala, 10 * escala, 8 * escala}, WHITE);
 }
 
-static void BotaoCaractere(Rectangle r, char caractere, bool selecionado, bool usado)
+static void BotaoCaractere(Rectangle area, char caractere, bool selecionado, bool usado)
 {
-    bool sobre = !usado && CheckCollisionPointRec(GetMousePosition(), r);
+    bool sobre = !usado && CheckCollisionPointRec(GetMousePosition(), area);
     Color fundo = usado ? Fade(WHITE, .25f) :
                   selecionado ? COR_ROSA :
                   sobre ? (Color){255, 225, 246, 255} : XP_BOTAO;
-    DrawRectangleRounded(r, .18f, 6, fundo);
-    DrawRectangleRoundedLinesEx(r, .18f, 6, 1.5f, selecionado ? WHITE : XP_BORDA);
+    DrawRectangleRounded(area, .18f, 6, fundo);
+    DrawRectangleRoundedLinesEx(area, .18f, 6, 1.5f, selecionado ? WHITE : XP_BORDA);
     char s[2] = {caractere, '\0'};
-    CentroForte(s, r.x + r.width / 2, r.y + (r.height - 28) / 2, 28,
+    CentroForte(s, area.x + area.width / 2, area.y + (area.height - 28) / 2, 28,
                 usado ? Fade(WHITE, .6f) : selecionado ? WHITE : COR_MARINHO);
 }
 
@@ -285,21 +285,32 @@ static void LimparOrdem(void)
     pecaPressionada = -1;
 }
 
-static bool CaractereJaUsadoNaEtapa1(char c)
+/* ===== Conferencia das respostas da senha =====
+ * Etapa 1: a jogadora escolhe os 4 caracteres certos (fragmentos).
+ * Etapa 2: monta a ordem certa usando as dicas de logica proposicional.
+ * As funcoes abaixo verificam as respostas e decidem o que acontece
+ * depois de cada confirmacao. */
+
+/* Evita escolher o mesmo caractere duas vezes na etapa 1. */
+static bool CaractereJaUsadoNaEtapa1(char caractere)
 {
     for (int i = 0; i < 4; i++)
-        if (caracteresFragmentos[i] == c) return true;
+        if (caracteresFragmentos[i] == caractere) return true;
     return false;
 }
 
-static bool CaractereJaUsadoNaEtapa2(char c)
+/* Evita colocar o mesmo caractere em duas posicoes na etapa 2
+ * (inclui o caractere que esta sendo arrastado). */
+static bool CaractereJaUsadoNaEtapa2(char caractere)
 {
-    if (arrastando && arrasteCaractere == c) return true;
+    if (arrastando && arrasteCaractere == caractere) return true;
     for (int i = 0; i < 4; i++)
-        if (ordem[i] == c) return true;
+        if (ordem[i] == caractere) return true;
     return false;
 }
 
+/* Correcao da etapa 1: true se os 4 caracteres escolhidos sao
+ * exatamente os de RESPOSTAS_FRAGMENTOS. */
 static bool FragmentosCorretos(void)
 {
     /* A selecao e validada como conjunto: a ordem dos cliques nao importa. */
@@ -316,6 +327,7 @@ static bool FragmentosCorretos(void)
     return true;
 }
 
+/* Quantos caracteres ja foram escolhidos na etapa 1 (0 a 4). */
 static int QuantidadeSelecionadaEtapa1(void)
 {
     int quantidade = 0;
@@ -324,6 +336,8 @@ static int QuantidadeSelecionadaEtapa1(void)
     return quantidade;
 }
 
+/* Correcao da etapa 2: compara posicao por posicao com SENHA (Y2K7),
+ * a unica ordem que deixa as quatro dicas verdadeiras. */
 static bool OrdemCorreta(void)
 {
     for (int i = 0; i < 4; i++)
@@ -331,6 +345,7 @@ static bool OrdemCorreta(void)
     return true;
 }
 
+/* true quando as 4 posicoes da etapa 2 tem caractere. */
 static bool OrdemPreenchida(void)
 {
     for (int i = 0; i < 4; i++)
@@ -338,6 +353,7 @@ static bool OrdemPreenchida(void)
     return true;
 }
 
+/* Mostra o aviso "Preencha as quatro posicoes" por alguns segundos. */
 static void AvisarIncompleto(void)
 {
     /* Confirmar sem completar nao conta como erro. */
@@ -345,6 +361,9 @@ static void AvisarIncompleto(void)
     tempoAviso = 1.8f;
 }
 
+/* Botao confirmar da etapa 1. Validacao da entrada: com menos de 4
+ * caracteres, so avisa. Certo: passa para a etapa 2. Errado: limpa e
+ * deixa tentar de novo. */
 static void ConfirmarFragmentos(void)
 {
     if (QuantidadeSelecionadaEtapa1() < 4) {
@@ -366,6 +385,8 @@ static void ConfirmarFragmentos(void)
     }
 }
 
+/* Erro na etapa 2: limpa as posicoes e conta o erro. No terceiro erro
+ * (SENHA_ERROS_RODADA) a IA oferece ajuda. */
 static void RegistrarErroEtapa2(void)
 {
     avisoIncompleto = false;
@@ -380,6 +401,8 @@ static void RegistrarErroEtapa2(void)
     }
 }
 
+/* Botao confirmar da etapa 2. Validacao da entrada: com posicao vazia,
+ * so avisa e nao conta como erro. Certo: senha aceita. Errado: erro. */
 static void ConfirmarOrdem(void)
 {
     if (!OrdemPreenchida()) {
@@ -395,6 +418,8 @@ static void ConfirmarOrdem(void)
     }
 }
 
+/* A jogadora aceitou a ajuda da IA. Sem token, a ajuda nao acontece.
+ * Com token: gasta 1 (pontuacao) e revela o Y e o K nas posicoes certas. */
 static void AceitarAjudaIA(void)
 {
     if (Tokens_Valor() <= 0) {
@@ -425,6 +450,7 @@ static void AceitarAjudaIA(void)
     estado = ETAPA_DICA_IA;
 }
 
+/* A jogadora recusou a ajuda e continua sozinha, sem gastar token. */
 static void RecusarAjudaIA(void)
 {
     /* Recusar nao consome tokens; a oferta volta depois de mais SENHA_ERROS_RODADA erros. */
@@ -466,10 +492,10 @@ static void AtualizarEtapa1(void)
     for (int i = 0; i < 8; i++) {
         if (!Clique(RetanguloOpcao(i))) continue;
 
-        char c = OPCOES_FRAGMENTOS[i];
+        char caractere = OPCOES_FRAGMENTOS[i];
         int encontrado = -1;
         for (int j = 0; j < 4; j++) {
-            if (caracteresFragmentos[j] == c) {
+            if (caracteresFragmentos[j] == caractere) {
                 encontrado = j;
                 break;
             }
@@ -480,7 +506,7 @@ static void AtualizarEtapa1(void)
         } else if (QuantidadeSelecionadaEtapa1() < 4) {
             for (int j = 0; j < 4; j++) {
                 if (caracteresFragmentos[j] == '\0') {
-                    caracteresFragmentos[j] = c;
+                    caracteresFragmentos[j] = caractere;
                     break;
                 }
             }
@@ -674,19 +700,19 @@ static void DesenharEtapa1(void)
 static float TextoRico(const char *texto, float x, float y, int tamanho, Color cor, bool desenhar)
 {
     char trecho[160];
-    int n = 0;
+    int tamanhoTrecho = 0;
     float inicio = x;
     bool destaque = false;
 
-    for (const char *c = texto;; c++) {
-        bool especial = *c == '\0' || *c == '{' || *c == '}' || *c == '*';
+    for (const char *cursor = texto;; cursor++) {
+        bool especial = *cursor == '\0' || *cursor == '{' || *cursor == '}' || *cursor == '*';
         if (!especial) {
-            if (n < (int)sizeof(trecho) - 1) trecho[n++] = *c;
+            if (tamanhoTrecho < (int)sizeof(trecho) - 1) trecho[tamanhoTrecho++] = *cursor;
             continue;
         }
 
-        if (n > 0) {
-            trecho[n] = '\0';
+        if (tamanhoTrecho > 0) {
+            trecho[tamanhoTrecho] = '\0';
             if (destaque) {
                 if (desenhar) TextoForte(trecho, x, y, tamanho, COR_ROSA_TXT);
                 x += UiMeasureTextEmphasis(trecho, tamanho);
@@ -694,12 +720,12 @@ static float TextoRico(const char *texto, float x, float y, int tamanho, Color c
                 if (desenhar) Texto(trecho, x, y, tamanho, cor);
                 x += UiMeasureText(trecho, tamanho);
             }
-            n = 0;
+            tamanhoTrecho = 0;
         }
 
-        if (*c == '\0') break;
-        if (*c == '{') destaque = true;
-        else if (*c == '}') destaque = false;
+        if (*cursor == '\0') break;
+        if (*cursor == '{') destaque = true;
+        else if (*cursor == '}') destaque = false;
         else {
             float largura = tamanho * .30f;
             if (desenhar)

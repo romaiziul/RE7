@@ -19,8 +19,8 @@ static float MinimoMomentoTokens(void) {
 static float TristezaTokens(void) {
     if(momentoTokens==0) return 0;
     if(momentoTokens>1) return 1;
-    float t=fminf(1,fmaxf(0,(tempoTokens-0.5f)/1.9f));
-    return t*t*(3-2*t);
+    float progresso=fminf(1,fmaxf(0,(tempoTokens-0.5f)/1.9f));
+    return progresso*progresso*(3-2*progresso);
 }
 
 static Rectangle BotaoTokens(int i) {
@@ -153,7 +153,7 @@ void FinalTokens_Desenhar(const Assets *assets) {
     }
     // Mantem a continuidade visual entre o sorriso e a descoberta.
     if(momentoTokens!=1) {
-        float a=1-fminf(tempoTokens/0.4f,1);
-        if(a>0) DrawRectangle(0,0,TELA_LARGURA,TELA_ALTURA,Fade(BLACK,a));
+        float opacidade=1-fminf(tempoTokens/0.4f,1);
+        if(opacidade>0) DrawRectangle(0,0,TELA_LARGURA,TELA_ALTURA,Fade(BLACK,opacidade));
     }
 }

@@ -186,12 +186,12 @@ static void DesenharFade(void)
 {
     if (fadeFase == FADE_NENHUM) return;
 
-    float t = fadeTempo / fadeDuracao;
-    if (t > 1.0f) t = 1.0f;
+    float progresso = fadeTempo / fadeDuracao;
+    if (progresso > 1.0f) progresso = 1.0f;
 
     float alfa = 1.0f;
-    if (fadeFase == FADE_ESCURECENDO) alfa = t;
-    else if (fadeFase == FADE_CLAREANDO) alfa = 1.0f - t;
+    if (fadeFase == FADE_ESCURECENDO) alfa = progresso;
+    else if (fadeFase == FADE_CLAREANDO) alfa = 1.0f - progresso;
 
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, alfa));
 
@@ -232,7 +232,7 @@ static const Rectangle PC_ICONE = { 0.015f, 0.180f, 0.092f, 0.198f };
 // Trilho da barra de carregamento do boot (parte de dentro)
 static const Rectangle PC_TRILHO = { 0.386f, 0.7545f, 0.228f, 0.0148f };
 
-typedef struct { float t; float x; float y; bool suave; } PcPonto;
+typedef struct { float tempo; float x; float y; bool suave; } PcPonto;
 
 // Caminho do mouse (tempo em segundos desde o inicio da sequencia)
 static const PcPonto pcCaminho[] =
@@ -245,23 +245,23 @@ static const PcPonto pcCaminho[] =
     { 12.0f, 0.480f, 0.100f, false },
 };
 
-static Vector2 PcPosicaoMouse(float t)
+static Vector2 PcPosicaoMouse(float tempo)
 {
-    int n = (int)(sizeof(pcCaminho) / sizeof(pcCaminho[0]));
+    int totalPontos = (int)(sizeof(pcCaminho) / sizeof(pcCaminho[0]));
     float larg = (float)TELA_LARGURA;
     float alt = (float)TELA_ALTURA;
 
-    if (t <= pcCaminho[0].t) return (Vector2){ pcCaminho[0].x * larg, pcCaminho[0].y * alt };
-    if (t >= pcCaminho[n - 1].t) return (Vector2){ pcCaminho[n - 1].x * larg, pcCaminho[n - 1].y * alt };
+    if (tempo <= pcCaminho[0].tempo) return (Vector2){ pcCaminho[0].x * larg, pcCaminho[0].y * alt };
+    if (tempo >= pcCaminho[totalPontos - 1].tempo) return (Vector2){ pcCaminho[totalPontos - 1].x * larg, pcCaminho[totalPontos - 1].y * alt };
 
-    for (int i = 1; i < n; i++)
+    for (int i = 1; i < totalPontos; i++)
     {
-        if (t <= pcCaminho[i].t)
+        if (tempo <= pcCaminho[i].tempo)
         {
-            float u = (t - pcCaminho[i - 1].t) / (pcCaminho[i].t - pcCaminho[i - 1].t);
-            if (pcCaminho[i].suave) u = u * u * (3.0f - 2.0f * u);   // acelera e freia
-            float x = pcCaminho[i - 1].x + (pcCaminho[i].x - pcCaminho[i - 1].x) * u;
-            float y = pcCaminho[i - 1].y + (pcCaminho[i].y - pcCaminho[i - 1].y) * u;
+            float fracao = (tempo - pcCaminho[i - 1].tempo) / (pcCaminho[i].tempo - pcCaminho[i - 1].tempo);
+            if (pcCaminho[i].suave) fracao = fracao * fracao * (3.0f - 2.0f * fracao);   // acelera e freia
+            float x = pcCaminho[i - 1].x + (pcCaminho[i].x - pcCaminho[i - 1].x) * fracao;
+            float y = pcCaminho[i - 1].y + (pcCaminho[i].y - pcCaminho[i - 1].y) * fracao;
             return (Vector2){ x * larg, y * alt };
         }
     }
@@ -269,11 +269,11 @@ static Vector2 PcPosicaoMouse(float t)
 }
 
 // Seta de mouse (contorno preto, miolo branco)
-static void PcDesenharCursor(Vector2 p, bool apertado)
+static void PcDesenharCursor(Vector2 ponta, bool apertado)
 {
     float e = apertado ? 0.92f : 1.0f;
     Vector2 poli[7] = { {0, 0}, {0, 17}, {4, 13}, {7, 20}, {10, 19}, {7, 12}, {12, 12} };
-    for (int i = 0; i < 7; i++) { poli[i].x = p.x + poli[i].x * 1.5f * e; poli[i].y = p.y + poli[i].y * 1.5f * e; }
+    for (int i = 0; i < 7; i++) { poli[i].x = ponta.x + poli[i].x * 1.5f * e; poli[i].y = ponta.y + poli[i].y * 1.5f * e; }
 
     // miolo: dois pedacos convexos (desenhados nas duas orientacoes)
     Vector2 a[3] = { poli[0], poli[1], poli[6] };
@@ -300,7 +300,7 @@ static void PcDesenharImagem(Texture2D tex, float alfa)
 }
 
 // Tres blocos azuis que correm no trilho, como na tela de boot
-static void PcDesenharBarra(float t)
+static void PcDesenharBarra(float tempo)
 {
     float larg = (float)TELA_LARGURA;
     float alt = (float)TELA_ALTURA;
@@ -310,7 +310,7 @@ static void PcDesenharBarra(float t)
     float bloco = h * 0.9f;
     float passo = bloco * 1.35f;
     float ciclo = w + 3.0f * passo;
-    float pos = fmodf(t * 150.0f, ciclo) - 3.0f * passo;       // 150 px por segundo
+    float pos = fmodf(tempo * 150.0f, ciclo) - 3.0f * passo;       // 150 px por segundo
 
     BeginScissorMode((int)x0, (int)y0, (int)w, (int)h);
     for (int i = 0; i < 3; i++)
@@ -324,27 +324,27 @@ static void PcDesenharBarra(float t)
 
 static void PcDesenhar(const Assets *assets)
 {
-    float t = pcTempo;
+    float tempo = pcTempo;
     float larg = (float)TELA_LARGURA;
     float alt = (float)TELA_ALTURA;
 
     DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, BLACK);
 
-    if (t < PC_BOOT_FIM + PC_DESK_FADE)
+    if (tempo < PC_BOOT_FIM + PC_DESK_FADE)
     {
-        float a = (t < PC_BOOT_ENTRA) ? t / PC_BOOT_ENTRA : 1.0f;
-        PcDesenharImagem(assets->pcBoot, a);
-        if (t >= PC_BOOT_ENTRA * 0.5f) PcDesenharBarra(t);
+        float opacidade = (tempo < PC_BOOT_ENTRA) ? tempo / PC_BOOT_ENTRA : 1.0f;
+        PcDesenharImagem(assets->pcBoot, opacidade);
+        if (tempo >= PC_BOOT_ENTRA * 0.5f) PcDesenharBarra(tempo);
     }
 
-    if (t >= PC_BOOT_FIM)
+    if (tempo >= PC_BOOT_FIM)
     {
-        float a = (t - PC_BOOT_FIM) / PC_DESK_FADE;
-        if (a > 1.0f) a = 1.0f;
-        PcDesenharImagem(assets->pcDesktop, a);
+        float opacidade = (tempo - PC_BOOT_FIM) / PC_DESK_FADE;
+        if (opacidade > 1.0f) opacidade = 1.0f;
+        PcDesenharImagem(assets->pcDesktop, opacidade);
 
         // icone selecionado depois do primeiro clique
-        if (t >= PC_CLIQUE_1 && t < PC_PERFIL_INICIO + PC_PERFIL_FADE)
+        if (tempo >= PC_CLIQUE_1 && tempo < PC_PERFIL_INICIO + PC_PERFIL_FADE)
         {
             Rectangle r = { PC_ICONE.x * larg, PC_ICONE.y * alt, PC_ICONE.width * larg, PC_ICONE.height * alt };
             DrawRectangleRounded(r, 0.08f, 6, Fade((Color){49, 106, 197, 255}, 0.35f));
@@ -352,22 +352,22 @@ static void PcDesenhar(const Assets *assets)
         }
     }
 
-    if (t >= PC_PERFIL_INICIO)
+    if (tempo >= PC_PERFIL_INICIO)
     {
-        float a = (t - PC_PERFIL_INICIO) / PC_PERFIL_FADE;
-        if (a > 1.0f) a = 1.0f;
-        PcDesenharImagem(assets->pcPerfil, a);
+        float opacidade = (tempo - PC_PERFIL_INICIO) / PC_PERFIL_FADE;
+        if (opacidade > 1.0f) opacidade = 1.0f;
+        PcDesenharImagem(assets->pcPerfil, opacidade);
     }
 
     // mouse
-    if (t >= pcCaminho[0].t)
+    if (tempo >= pcCaminho[0].tempo)
     {
-        Vector2 m = PcPosicaoMouse(t);
+        Vector2 m = PcPosicaoMouse(tempo);
         bool apertado = false;
         float cliques[2] = { PC_CLIQUE_1, PC_CLIQUE_2 };
         for (int i = 0; i < 2; i++)
         {
-            float d = t - cliques[i];
+            float d = tempo - cliques[i];
             if (d >= 0.0f && d < 0.12f) apertado = true;
             if (d >= 0.0f && d < 0.35f)
                 DrawCircleLinesV(m, 6.0f + d * 70.0f, Fade(WHITE, 1.0f - d / 0.35f));
@@ -378,11 +378,11 @@ static void PcDesenhar(const Assets *assets)
     // saida: fade para preto
     if (pcSaida >= 0.0f)
     {
-        float a = pcSaida / PC_SAIDA;
-        if (a > 1.0f) a = 1.0f;
-        DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, a));
+        float opacidade = pcSaida / PC_SAIDA;
+        if (opacidade > 1.0f) opacidade = 1.0f;
+        DrawRectangle(0, 0, TELA_LARGURA, TELA_ALTURA, Fade(BLACK, opacidade));
     }
-    else if (t >= PC_ESPERA)
+    else if (tempo >= PC_ESPERA)
     {
         DrawText("ESPAÇO  >>", 1040, 672, 22, Fade(WHITE, 0.85f));
     }
@@ -406,20 +406,20 @@ static Rectangle sliderEfeitos = {400, 360, 400, 12};
 static float avisoSom = 0.0f;
 
 // Desenha um controle deslizante de volume
-static void DesenharSlider(Rectangle r, float valor, const char *titulo)
+static void DesenharSlider(Rectangle area, float valor, const char *titulo)
 {
-    UiDrawText(titulo, (int)r.x, (int)r.y - 32, 22, WHITE);
+    UiDrawText(titulo, (int)area.x, (int)area.y - 32, 22, WHITE);
 
-    DrawRectangleRec(r, GRAY);
+    DrawRectangleRec(area, GRAY);
 
     DrawRectangleRec(
-        (Rectangle){r.x, r.y, r.width * valor, r.height},
+        (Rectangle){area.x, area.y, area.width * valor, area.height},
         SKYBLUE
     );
 
     DrawCircle(
-        (int)(r.x + r.width * valor),
-        (int)(r.y + r.height / 2),
+        (int)(area.x + area.width * valor),
+        (int)(area.y + area.height / 2),
         10,
         WHITE
     );
@@ -761,19 +761,19 @@ static void DesenharImagemZoom(Texture2D tex, SceneID cena, float fx, float fy)
     ultimoDesenho = agora;
     if (fadeFase != FADE_SEGURANDO) tempo += GetFrameTime();   // nao conta o tempo da tela preta
 
-    float t = tempo / 10.0f;
-    if (t > 1.0f) t = 1.0f;
-    t = t * (2.0f - t);                      // suaviza a chegada
-    float s = 1.0f + 0.06f * t;
+    float progresso = tempo / 10.0f;
+    if (progresso > 1.0f) progresso = 1.0f;
+    progresso = progresso * (2.0f - progresso);                      // suaviza a chegada
+    float zoom = 1.0f + 0.06f * progresso;
 
-    float w = (float)tex.width / s;
-    float h = (float)tex.height / s;
-    float x0 = fx * ((float)tex.width - w);
-    float y0 = fy * ((float)tex.height - h);
+    float larguraVisivel = (float)tex.width / zoom;
+    float alturaVisivel = (float)tex.height / zoom;
+    float x0 = fx * ((float)tex.width - larguraVisivel);
+    float y0 = fy * ((float)tex.height - alturaVisivel);
 
     DrawTexturePro(
         tex,
-        (Rectangle){ x0, y0, w, h },
+        (Rectangle){ x0, y0, larguraVisivel, alturaVisivel },
         (Rectangle){ 0, 0, (float)TELA_LARGURA, (float)TELA_ALTURA },
         (Vector2){ 0, 0 },
         0.0f,
@@ -1173,15 +1173,38 @@ static void FimDaCena(GameState *game, Scene scene)
 // POSIÇÕES DOS BOTÕES DO MENU
 // =====================================================
 
-#define MENU_BUTTONS 4
+// Opcoes do menu principal, na mesma ordem dos botoes na tela.
+// MENU_NENHUMA indica que nenhum botao foi clicado neste quadro.
+typedef enum
+{
+    MENU_NENHUMA = -1,
+    MENU_NOVO_JOGO = 0,
+    MENU_CONTINUAR,
+    MENU_CREDITOS,
+    MENU_SAIR,
+    MENU_BUTTONS            // total de botoes do menu
+} OpcaoMenu;
 
 static Rectangle menuRects[MENU_BUTTONS] =
 {
-    {490, 439, 299, 59},   // 0 - Novo Jogo
-    {515, 505, 250, 50},   // 1 - Continuar
-    {515, 565, 250, 50},   // 2 - Creditos
-    {515, 625, 250, 50}    // 3 - Sair
+    {490, 439, 299, 59},   // MENU_NOVO_JOGO
+    {515, 505, 250, 50},   // MENU_CONTINUAR
+    {515, 565, 250, 50},   // MENU_CREDITOS
+    {515, 625, 250, 50}    // MENU_SAIR
 };
+
+// Devolve o botao do menu clicado neste quadro, ou MENU_NENHUMA.
+// Um clique fora dos botoes nao escolhe nada, entao o menu fica esperando.
+static OpcaoMenu OpcaoMenuClicada(void)
+{
+    for (int botao = 0; botao < MENU_BUTTONS; botao++)
+    {
+        if (IsButtonClicked(menuRects[botao]))
+            return (OpcaoMenu)botao;
+    }
+
+    return MENU_NENHUMA;
+}
 
 
 // =====================================================
@@ -1535,41 +1558,44 @@ void UpdateGame(GameState *game)
 
     if (game->currentScreen == SCREEN_MENU)
     {
-        if (IsButtonClicked(menuRects[0]))          // Novo Jogo
-        {
+        OpcaoMenu opcao = OpcaoMenuClicada();
+
+        // o som de clique so toca quando um botao foi realmente escolhido
+        if (opcao != MENU_NENHUMA)
             AudioManager_Play(SOM_MOUSE);
-            ComecarNovoJogo(game);
-        }
 
-        if (IsButtonClicked(menuRects[1]))          // Continuar
+        switch (opcao)
         {
-            AudioManager_Play(SOM_MOUSE);
-            
-            // carrega o save; se nao houver, comeca do inicio
-            if (!LoadGame(game))
-            {
-                ChangeScene(game, SCENE_PRESENT);
-            }
+            case MENU_NOVO_JOGO:
+                ComecarNovoJogo(game);
+                break;
 
-            flashTimer = 0.0f;
+            case MENU_CONTINUAR:
+                // carrega o save; se nao houver, comeca do inicio
+                if (!LoadGame(game))
+                {
+                    ChangeScene(game, SCENE_PRESENT);
+                }
 
-            game->choice = 0;
+                flashTimer = 0.0f;
 
-            game->currentScreen = SCREEN_GAME;
-        }
+                game->choice = 0;
 
-        if (IsButtonClicked(menuRects[2]))          // Creditos
-        {
-            AudioManager_Play(SOM_MOUSE);
-            
-            game->currentScreen = SCREEN_CREDITS;
-        }
+                game->currentScreen = SCREEN_GAME;
+                break;
 
-        if (IsButtonClicked(menuRects[3]))          // Sair
-        {
-            AudioManager_Play(SOM_MOUSE);
-            
-            game->shouldExit = true;
+            case MENU_CREDITOS:
+                game->currentScreen = SCREEN_CREDITS;
+                break;
+
+            case MENU_SAIR:
+                game->shouldExit = true;
+                break;
+
+            default:
+                // nenhum botao clicado (ou clique fora dos botoes):
+                // o menu continua na tela esperando uma opcao valida
+                break;
         }
 
         return;
@@ -1968,14 +1994,14 @@ static void DesenharCenaAto3(GameState *game, const Scene *scene, Dialogue dialo
     if (mostrarPapel)
     {
         // cenario 1: o papel fica nitido quando a IA le as palavras
-        float n = (iaLeu && game->dialogueIndex >= 1) ? 1.0f : 0.0f;
-        float nitidez[3] = { n, n, n };
+        float nitidezPapel = (iaLeu && game->dialogueIndex >= 1) ? 1.0f : 0.0f;
+        float nitidez[3] = { nitidezPapel, nitidezPapel, nitidezPapel };
 
         // a esquerda do palco: a Lia e o PC do pulpito continuam visiveis
         Rectangle papel = {190, 165, 400, 232};
         Ato3_DesenharPapel(assets, papel, 19, nitidez, -1, (Vector2){0, 0});
 
-        if (n < 1.0f)
+        if (nitidezPapel < 1.0f)
             UiDrawText("As palavras parecem embaralhadas...", (int)papel.x + 27,
                        (int)(papel.y + papel.height) - 30, 17, (Color){120, 88, 77, 255});
     }
@@ -2466,14 +2492,14 @@ static SceneID InicioDoAto(AtoId ato)
 
 static void DevRegistrarEntradaNoAto(const GameState *game)
 {
-    for (int a = ATO_1; a <= ATO_EPILOGO; a++)
+    for (int ato = ATO_1; ato <= ATO_EPILOGO; ato++)
     {
-        if (game->currentScene != InicioDoAto((AtoId)a)) continue;
+        if (game->currentScene != InicioDoAto((AtoId)ato)) continue;
 
-        entradaAto[a].valido = true;
-        entradaAto[a].tokens = Tokens_Valor();
-        entradaAto[a].reservaUsada = Tokens_ReservaUsada();
-        entradaAto[a].iaEscreveu = game->iaEscreveuDiscurso;
+        entradaAto[ato].valido = true;
+        entradaAto[ato].tokens = Tokens_Valor();
+        entradaAto[ato].reservaUsada = Tokens_ReservaUsada();
+        entradaAto[ato].iaEscreveu = game->iaEscreveuDiscurso;
     }
 }
 
