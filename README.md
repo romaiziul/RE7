@@ -234,7 +234,7 @@ O uso de ponteiros é opcional nesta unidade. No Re:7, eles aparecem em quase to
 
 ### Vídeo da Unidade 2
 
-🎬 **Screencast:** *(adicionar o link do vídeo da equipe)*
+🎬 **Screencast:** [Assistir à demonstração da Unidade 2](https://drive.google.com/file/d/1YMWvpd2b-4xmYCV3rzOnr_9aGhog56VD/view?usp=sharing)
 
 O vídeo mostra o jogo sendo compilado e aberto pelo terminal, as três missões sendo jogadas e a validação das entradas em ação.
 
